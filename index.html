@@ -144,8 +144,18 @@ button:focus-visible{outline:.6vmin dashed #fff;outline-offset:.6vmin}
 
 /* refill and done */
 .midmascot{width:24vmin;height:23vmin}
-.envelope{width:24vmin;height:30vmin}
-.envelope svg{width:100%;height:100%;display:block}
+.envelope{width:26vmin;height:37vmin}
+.envelope svg{width:100%;height:100%;display:block;overflow:visible}
+.envbtn{all:unset;display:block;width:100%;height:100%;cursor:pointer}
+.envbtn:focus-visible{outline:.6vmin dashed #fff;outline-offset:.6vmin}
+/* envelope opening: closed flap folds away, open flap swings up, the card rises out. Each part scales about the hinge line y=70. */
+.env-flapC,.env-flapO,.env-card{transform-origin:0 0}
+.env-flapC{transform:translate(0,70px) scale(1,1) translate(0,-70px);transition:transform .25s ease-in}
+.env-flapO{transform:translate(0,70px) scale(1,0) translate(0,-70px);transition:transform .3s ease-out .25s}
+.env-card{transform:translate(0,0);transition:transform .8s cubic-bezier(.3,1.5,.5,1) .6s}
+.open .env-flapC{transform:translate(0,70px) scale(1,0) translate(0,-70px)}
+.open .env-flapO{transform:translate(0,70px) scale(1,1) translate(0,-70px)}
+.open .env-card{transform:translate(0,-82px)}
 .h1{font-size:9vmin;line-height:1.1}
 .lead{margin:0;font-size:3.8vmin;line-height:1.4;color:#fff;text-shadow:0 .3vmin 0 var(--ink)}
 .slots{display:flex;gap:2.4vmin;justify-content:center}
@@ -228,6 +238,7 @@ button:focus-visible{outline:.6vmin dashed #fff;outline-offset:.6vmin}
   <h2 class="sticker h1" id="doneTitle"></h2>
   <p class="lead" id="doneText"></p>
   <p class="tag" id="doneTag"></p>
+  <button class="btn big" id="btnOpen" type="button" hidden>打開紅包</button>
   <button class="btn big" id="btnBack" type="button">回主畫面</button>
 </section>
 
@@ -349,13 +360,18 @@ function mascot(mood){
    +'</svg>';
 }
 function envelope(){
-  var ink='#3A0F1E';
-  return '<svg viewBox="0 0 160 200" role="img" aria-label="紅包">'
-   +'<rect x="8" y="8" width="144" height="184" rx="16" fill="#E8302F" stroke="'+ink+'" stroke-width="6" stroke-linejoin="round"/>'
-   +'<path d="M8 28 Q80 116 152 28" fill="#F25A50" stroke="'+ink+'" stroke-width="6" stroke-linejoin="round"/>'
-   +'<circle cx="80" cy="96" r="26" fill="#FFC83D" stroke="'+ink+'" stroke-width="5"/>'
-   +'<text x="80" y="107" text-anchor="middle" font-size="32" fill="#D93A3A" font-family="Huninn,\'Noto Sans TC\',sans-serif">福</text>'
-   +'<circle cx="34" cy="168" r="6" fill="#FFC83D"/><circle cx="126" cy="168" r="6" fill="#FFC83D"/><circle cx="80" cy="170" r="6" fill="#FFC83D"/>'
+  var ink='#3A0F1E',sw='stroke="'+ink+'" stroke-width="5" stroke-linejoin="round"';
+  var f='font-family="Huninn,\'Noto Sans TC\',sans-serif"';
+  return '<svg viewBox="0 -20 160 230" aria-hidden="true">'
+   +'<rect x="10" y="70" width="140" height="130" rx="14" fill="#A81E27" '+sw+'/>'
+   +'<path class="env-flapO" d="M10 70 L80 8 L150 70 Z" fill="#C92A32" '+sw+'/>'
+   +'<g class="env-card"><rect x="28" y="112" width="104" height="84" rx="10" fill="#FFC83D" '+sw+'/>'
+   +'<rect x="37" y="121" width="86" height="66" rx="6" fill="none" stroke="#D93A3A" stroke-width="3"/>'
+   +'<text x="80" y="166" text-anchor="middle" font-size="46" fill="#D93A3A" '+f+'>福</text></g>'
+   +'<path d="M10 110 H150 V186 Q150 200 136 200 H24 Q10 200 10 186 Z" fill="#E8302F" '+sw+'/>'
+   +'<g class="env-flapC"><path d="M10 70 L80 132 L150 70 Z" fill="#F25A50" '+sw+'/>'
+   +'<circle cx="80" cy="110" r="17" fill="#FFC83D" stroke="'+ink+'" stroke-width="4"/>'
+   +'<text x="80" y="118" text-anchor="middle" font-size="22" fill="#D93A3A" '+f+'>福</text></g>'
    +'</svg>';
 }
 function heart(full){return '<svg viewBox="0 0 24 24" class="h '+(full?'full':'empty')+'" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';}
@@ -643,26 +659,48 @@ $('btnRefill').addEventListener('click',function(){
 
 /* ---------- stage complete ---------- */
 function stageDone(){
-  S.phase='done';
+  S.phase='done';S.opened=false;
   var st=S.st,p=loadProg();
   p[st.id]=1;
   saveProg(p);S.prog=p;
+  $('btnBack').hidden=true;$('btnOpen').hidden=true;
   if(st.id==='p'){
     $('doneArt').className='midmascot bob';
     $('doneArt').innerHTML=mascot('cheer');
     $('doneTitle').textContent='練習完成！';
     $('doneText').textContent='大家都熟悉玩法了，準備去拿紅包吧！';
     $('doneTag').hidden=true;
+    $('btnBack').hidden=false;
+    show('done');sfx.win();confetti(90);
   }else{
     $('doneArt').className='envelope bob';
-    $('doneArt').innerHTML=envelope();
-    $('doneTitle').textContent='拿到紅包啦！';
-    $('doneText').textContent='這是'+st.giver+'給大家的紅包。';
-    $('doneTag').hidden=false;
-    $('doneTag').textContent=S.list.length+' 題全部通關'+(S.refills?'・補了 '+S.refills+' 次愛心':'・一次也沒補愛心');
+    $('doneArt').innerHTML='<button type="button" class="envbtn" id="envBtn" aria-label="打開紅包">'+envelope()+'</button>';
+    $('doneTitle').textContent='準備拆紅包！';
+    $('doneText').textContent=st.giver+'給大家準備了紅包，點一下紅包打開！';
+    $('doneTag').hidden=true;
+    $('btnOpen').hidden=false;
+    show('done');sfx.up();
   }
-  show('done');sfx.win();confetti(90);
 }
+function openEnvelope(){
+  if(S.phase!=='done'||S.opened||S.st.id==='p')return;
+  S.opened=true;
+  $('doneArt').classList.add('open');
+  $('btnOpen').hidden=true;
+  sfx.pop(1);
+  setTimeout(function(){sfx.pop(3);},600);
+  setTimeout(function(){
+    if(S.phase!=='done')return;
+    $('doneTitle').textContent='拿到紅包啦！';
+    $('doneText').textContent='這是'+S.st.giver+'給大家的紅包。';
+    $('doneTag').textContent=S.list.length+' 題全部通關'+(S.refills?'・補了 '+S.refills+' 次愛心':'・一次也沒補愛心');
+    $('doneTag').hidden=false;
+    $('btnBack').hidden=false;
+    sfx.win();confetti(90);
+  },1300);
+}
+$('btnOpen').addEventListener('click',openEnvelope);
+$('doneArt').addEventListener('click',function(e){if(e.target.closest('.envbtn'))openEnvelope();});
 $('btnBack').addEventListener('click',goHome);
 
 /* ---------- controls ---------- */
