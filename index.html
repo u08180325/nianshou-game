@@ -1,0 +1,711 @@
+<title>年獸大作戰</title>
+<meta name="claude:search" content="春節闖關小遊戲，投放到電視給孩子玩。電視左右各有一個選項，例如兩道算式哪個比較大、哪個是奇數、哪個是爬蟲類，大家跳到自己覺得對的那一邊。先練習 5 題，再依序向阿姨媽媽和姨丈、爸爸和媽媽、阿公和阿婆闖關拿紅包，每站連續 15 題，前 5 題標準、後 10 題挑戰。有可愛的紅色小年獸、倒數計時和五顆愛心，愛心用完大家各說一句吉祥話補滿。類似二選一搶答、反應遊戲、過年派對遊戲。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one TV-sized stage. Home is two columns (mascot + title on the left, four stations on the right: practice, then three relatives). Play screen: top bar, question line, two big sticker panels with a countdown ring between them, a coach row and host buttons. Single committed look: red festival backdrop, thick plum outlines, flat colour. */
+  --bg:#D93A3A;
+  --bg-dot:#E55353;
+  --ink:#3A0F1E;
+  --gold:#FFC83D;
+  --left:#FFD54A;
+  --right:#5ED7C4;
+  --paper:#FFFBF0;
+  --good:#8BE5AE;
+  --bad:#FFA3B1;
+  --font:'Huninn','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --emoji:'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-color:var(--bg);
+  background-image:radial-gradient(var(--bg-dot) 11%,transparent 12%);
+  background-size:6vmin 6vmin;
+  color:var(--ink);
+  font-family:var(--font);
+  font-size:3vmin;
+  overflow-x:hidden;
+}
+button{font-family:inherit;color:inherit}
+.screen{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vmin;text-align:center}
+
+/* outlined sticker lettering */
+.sticker{color:#fff;-webkit-text-stroke:1.3vmin var(--ink);paint-order:stroke fill;text-shadow:0 1vmin 0 var(--ink);font-weight:400;margin:0}
+
+/* buttons */
+.btn{
+  font-size:4.2vmin;padding:1.4vmin 4.6vmin;border:.7vmin solid var(--ink);border-radius:99px;
+  background:var(--gold);box-shadow:0 .9vmin 0 var(--ink);cursor:pointer;line-height:1.2;
+}
+.btn:active{transform:translateY(.7vmin);box-shadow:0 .2vmin 0 var(--ink)}
+.btn.good{background:var(--good)}
+.btn.bad{background:var(--bad)}
+.btn.ghost{background:var(--paper);font-size:3.2vmin;padding:1vmin 3.4vmin}
+.btn.big{font-size:5.2vmin;padding:1.8vmin 7vmin}
+.btn.sm{font-size:3.1vmin;padding:1.1vmin 2.6vmin;border-width:.55vmin;box-shadow:0 .6vmin 0 var(--ink);white-space:nowrap}
+.mini{
+  font-size:2.5vmin;padding:.6vmin 1.8vmin;border:.5vmin solid var(--ink);border-radius:99px;background:var(--paper);
+  box-shadow:0 .5vmin 0 var(--ink);cursor:pointer;white-space:nowrap;
+}
+button:focus-visible{outline:.6vmin dashed #fff;outline-offset:.6vmin}
+
+/* home */
+.home{flex-direction:row;justify-content:center;align-items:center;gap:4vmin;text-align:left}
+.hleft{flex:0 1 46vmin;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1.3vmin;text-align:center}
+.hright{flex:1 1 0;min-width:0;max-width:112vmin;display:flex;flex-direction:column;gap:1.5vmin}
+.bigmascot{width:25vmin;height:24vmin}
+.bigmascot svg,.coachmascot svg,.midmascot svg{width:100%;height:100%;display:block}
+.title{font-size:8.4vmin;line-height:1.05;white-space:nowrap}
+.rule{margin:0;font-size:2.8vmin;line-height:1.45;color:#fff;text-shadow:0 .3vmin 0 var(--ink)}
+.tip{margin:0;font-size:2.4vmin;color:#fff;opacity:.9}
+.stage{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2vmin;
+  background:var(--paper);border:.6vmin solid var(--ink);border-radius:3vmin;padding:1.2vmin 2vmin;box-shadow:0 .7vmin 0 var(--ink);
+}
+.stage.done{background:#FFF1C4}
+.badge{width:7.4vmin;height:7.4vmin;border-radius:50%;background:var(--gold);border:.55vmin solid var(--ink);display:grid;place-items:center;font-size:3.8vmin;line-height:1}
+.stage.done .badge{background:var(--good)}
+.sname{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.sname b{font-weight:400;font-size:3.6vmin;overflow-wrap:anywhere}
+.sname small{font-size:2.3vmin;opacity:.8}
+.sbtns{display:flex;gap:1.4vmin;flex-wrap:wrap;justify-content:flex-end}
+.reset{align-self:flex-end}
+
+/* play screen */
+.play{justify-content:flex-start;align-items:stretch;gap:1.3vmin;padding-top:1.2vmin;padding-bottom:1.4vmin;text-align:center}
+.top{display:flex;align-items:center;gap:1.8vmin}
+.lvl{font-size:3.6vmin;background:var(--gold);border:.6vmin solid var(--ink);border-radius:99px;padding:.3vmin 2.4vmin;box-shadow:0 .6vmin 0 var(--ink);white-space:nowrap;line-height:1.4}
+.prog{flex:1;min-width:0;height:3.8vmin;background:rgba(255,255,255,.4);border:.6vmin solid var(--ink);border-radius:99px;position:relative;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+.prog b{position:absolute;inset:0;display:grid;place-items:center;font-weight:400;font-size:2.4vmin;line-height:1}
+.hearts{display:flex;gap:.5vmin}
+.hearts .h{width:5.2vmin;height:5.2vmin}
+.hearts.hit{animation:shake .45s}
+.h.full path{fill:#FF4D6D;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.h.empty path{fill:rgba(255,255,255,.35);stroke:var(--ink);stroke-width:1.6;stroke-dasharray:2.4 2;stroke-linejoin:round}
+.prompt{font-size:6.2vmin;line-height:1.1}
+
+.duel{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:2.6vmin;position:relative;padding-bottom:1.2vmin}
+.panel{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;
+  min-width:0;min-height:0;padding:2vmin;
+  border:.8vmin solid var(--ink);border-radius:4.5vmin;box-shadow:0 1.1vmin 0 var(--ink);
+  transition:transform .25s,opacity .25s,filter .25s,box-shadow .25s;
+}
+.panel.left{background:var(--left)}
+.panel.right{background:var(--right)}
+.panel.in{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.panel.win{transform:scale(1.025);box-shadow:0 1.1vmin 0 var(--ink),0 0 0 1.2vmin #fff,0 0 5vmin 1.6vmin rgba(255,255,255,.85)}
+.panel.lose{opacity:.45;filter:saturate(.3)}
+.side{position:absolute;left:2vmin;top:1.6vmin;font-size:2.6vmin;line-height:1.3;background:#fff;border:.4vmin solid var(--ink);border-radius:99px;padding:.1vmin 1.4vmin}
+.pe{font-family:var(--emoji);font-size:min(22vmin,15vw);line-height:1}
+.pt{font-size:6vmin;line-height:1.15}
+.pt.long{font-size:4.6vmin}
+.pn{line-height:1.1;font-size:min(17vmin,11vw);overflow-wrap:anywhere}
+.pn.num{font-variant-numeric:tabular-nums}
+.pn.s2{font-size:min(13vmin,8.5vw)}
+.pn.s3{font-size:min(10vmin,6.5vw)}
+.mark{position:absolute;right:1.8vmin;top:1.6vmin;width:11vmin;height:11vmin}
+
+.vs{
+  position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:16vmin;height:16vmin;border-radius:50%;border:.8vmin solid var(--ink);box-shadow:0 .8vmin 0 var(--ink);
+  background:conic-gradient(var(--gold) calc(var(--p,100)*1%),#fff 0);display:grid;place-items:center;z-index:3;
+}
+.vs::before{content:"";position:absolute;inset:1.3vmin;border-radius:50%;background:var(--paper);border:.4vmin solid var(--ink)}
+.vs span{position:relative;font-size:8vmin;line-height:1;font-variant-numeric:tabular-nums}
+.vs span.sm{font-size:4.6vmin}
+.vs.hot span{color:#D8203A}
+.vs.hot{animation:pulse .5s infinite alternate}
+
+.coach{display:flex;align-items:center;gap:2vmin;min-height:15vmin}
+.coachmascot{width:15vmin;height:14.5vmin;flex:none}
+.bubble{
+  position:relative;flex:1;margin:0;text-align:left;font-size:3.9vmin;line-height:1.3;
+  background:var(--paper);border:.6vmin solid var(--ink);border-radius:3vmin;padding:1.6vmin 2.6vmin;box-shadow:0 .7vmin 0 var(--ink);
+}
+.bubble::before{content:"";position:absolute;left:-1.7vmin;top:50%;width:2.6vmin;height:2.6vmin;background:var(--paper);border-left:.6vmin solid var(--ink);border-bottom:.6vmin solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.dock{display:flex;justify-content:center;gap:3vmin;min-height:10.5vmin}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(58,15,30,.74);display:grid;place-items:center;z-index:40}
+.card{background:var(--paper);border:.8vmin solid var(--ink);border-radius:4vmin;padding:5vmin 8vmin;text-align:center;box-shadow:0 1.2vmin 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:2.4vmin}
+.card h2{margin:0;font-size:6vmin;font-weight:400}
+.card .row{display:flex;gap:2.4vmin}
+
+/* refill and done */
+.midmascot{width:24vmin;height:23vmin}
+.envelope{width:24vmin;height:30vmin}
+.envelope svg{width:100%;height:100%;display:block}
+.h1{font-size:9vmin;line-height:1.1}
+.lead{margin:0;font-size:3.8vmin;line-height:1.4;color:#fff;text-shadow:0 .3vmin 0 var(--ink)}
+.slots{display:flex;gap:2.4vmin;justify-content:center}
+.slot{display:grid;justify-items:center;gap:.6vmin;font-size:2.6vmin;color:#fff;text-shadow:0 .3vmin 0 var(--ink)}
+.slot svg{width:11vmin;height:11vmin}
+.slot.on svg{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.wish{margin:0;font-size:3.2vmin;background:var(--paper);border:.5vmin solid var(--ink);border-radius:99px;padding:.6vmin 2.6vmin}
+.turn{margin:0;font-size:4.4vmin;background:var(--gold);border:.6vmin solid var(--ink);border-radius:99px;padding:.6vmin 3vmin;box-shadow:0 .6vmin 0 var(--ink)}
+.tag{margin:0;font-size:3.6vmin;background:var(--gold);border:.6vmin solid var(--ink);border-radius:99px;padding:.4vmin 3vmin;box-shadow:0 .6vmin 0 var(--ink)}
+
+.rotate{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:30;background:var(--paper);border:.5vmin solid var(--ink);border-radius:99px;padding:.8vmin 2.4vmin;font-size:3vmin}
+@media (orientation:portrait){
+  .rotate{display:block}
+  .home{flex-direction:column;justify-content:flex-start;padding-top:2vmin}
+  .hleft,.hright{flex:none;width:100%;max-width:none}
+  .stage{grid-template-columns:auto minmax(0,1fr)}
+  .sbtns{grid-column:1 / -1;justify-content:stretch}
+  .sbtns .btn{flex:1}
+}
+
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+#confetti i{position:absolute;top:-4vmin;width:2vmin;height:3vmin;border-radius:.4vmin;animation:fall linear forwards}
+.fs{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:45}
+
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes pulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.08)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-.9vmin)}40%{transform:translateX(.9vmin)}60%{transform:translateX(-.6vmin)}80%{transform:translateX(.6vmin)}}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2vmin)}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<section id="start" class="screen home">
+  <div class="hleft">
+    <div id="startMascot" class="bigmascot bob"></div>
+    <h1 class="sticker title">年獸大作戰</h1>
+    <p class="rule">電視左右各有一個選項，倒數結束前跳到你覺得對的那一邊。<br>全隊 5 顆愛心，站錯扣 1 顆，用完要說吉祥話補滿。</p>
+    <p class="tip">投放到電視前，請先把手機橫放。</p>
+  </div>
+  <div class="hright">
+    <div id="stageList" class="stages" style="display:flex;flex-direction:column;gap:1.5vmin"></div>
+    <button class="mini reset" id="btnReset" type="button">清除闖關紀錄</button>
+  </div>
+</section>
+
+<section id="play" class="screen play" hidden>
+  <header class="top">
+    <div class="lvl" id="lvlText">練習</div>
+    <div class="prog" role="progressbar" aria-valuemin="0" id="prog"><i id="progFill"></i><b id="progNum">第 1 / 5 題</b></div>
+    <div id="hearts" class="hearts" role="img" aria-label="愛心 5 顆"></div>
+    <button class="mini" id="btnSound" type="button">音效：開</button>
+    <button class="mini" id="btnPause" type="button">暫停</button>
+  </header>
+  <h2 id="prompt" class="prompt sticker"></h2>
+  <div class="duel">
+    <article class="panel left" id="pL"></article>
+    <article class="panel right" id="pR"></article>
+    <div class="vs" id="vs"><span id="vsText">8</span></div>
+  </div>
+  <div class="coach">
+    <div id="coachMascot" class="coachmascot"></div>
+    <p id="coachText" class="bubble" aria-live="polite"></p>
+  </div>
+  <div class="dock" id="dock"></div>
+</section>
+
+<section id="refill" class="screen" hidden>
+  <div id="refillMascot" class="midmascot"></div>
+  <h2 class="sticker h1" id="refillTitle">愛心用完啦！</h2>
+  <p class="lead" id="refillLead"></p>
+  <div class="slots" id="slots"></div>
+  <p class="turn" id="turn"></p>
+  <p class="wish" id="wish"></p>
+  <button class="btn big" id="btnRefill" type="button">說完了！補一顆愛心</button>
+</section>
+
+<section id="done" class="screen" hidden>
+  <div id="doneArt" class="bob"></div>
+  <h2 class="sticker h1" id="doneTitle"></h2>
+  <p class="lead" id="doneText"></p>
+  <p class="tag" id="doneTag"></p>
+  <button class="btn big" id="btnBack" type="button">回主畫面</button>
+</section>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>已暫停</h2>
+    <div class="row">
+      <button class="btn good" id="btnResume" type="button">繼續</button>
+      <button class="btn ghost" id="btnHome" type="button">回主畫面</button>
+    </div>
+  </div>
+</div>
+<div class="rotate">把手機橫放，投放到電視會更大</div>
+<div id="confetti" aria-hidden="true"></div>
+<button class="mini fs" id="btnFull" type="button">全螢幕</button>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var E=function(e,t){return {e:e,t:t}},N=function(n){return {n:n}},T=function(t){return {t:t}};
+var Q=function(q,c,w,why){return {q:q,c:c,w:w,why:why}};
+
+/* Question bank. Q(prompt, correct option, wrong option, explanation). Left/right is randomised at play time. */
+var B={
+B1:Q('十二生肖排第一的是？',E('🐭','鼠'),E('🐮','牛'),'傳說鼠搭著牛的背過河，最後跳下來搶到第一名。'),
+L1:Q('哪個算出來比較大？',N('5×9'),N('7×6'),'5×9=45，7×6=42，45 比較大。'),
+L2:Q('哪個比較重？',T('1 公斤'),T('900 公克'),'1 公斤是 1000 公克，比 900 公克重。'),
+L3:Q('哪個算出來是奇數？',N('6+9'),N('7+9'),'6+9=15 是奇數，7+9=16 是偶數。'),
+L4:Q('哪個比較長？',T('1 公尺'),T('95 公分'),'1 公尺＝100 公分，比 95 公分長。'),
+L5:Q('哪個算出來比較小？',N('8×4'),N('63−28'),'8×4=32，63−28=35，32 比較小。'),
+L6:Q('哪個動物有 8 隻腳？',E('🕷️','蜘蛛'),E('🐜','螞蟻'),'蜘蛛有 8 隻腳；螞蟻是昆蟲，只有 6 隻腳。'),
+L7:Q('哪個時間比較長？',T('90 分鐘'),T('1 小時'),'1 小時是 60 分鐘，90 分鐘是 1 小時 30 分鐘。'),
+L8:Q('哪個算出來是偶數？',N('9×8'),N('9×7'),'9×8=72 是偶數，9×7=63 是奇數。'),
+L9:Q('哪個比較多？',E('🍕','半個披薩'),E('🍕','四分之一個披薩'),'一半等於兩個四分之一，所以半個披薩比較多。'),
+L11:Q('哪個算出來比較大？',N('7×11'),N('8×9'),'7×11=77，8×9=72，77 比較大。'),
+L12:Q('哪個是 4 的倍數？',N('56'),N('54'),'4×14=56，所以 56 是 4 的倍數；54 除以 4 會剩 2。'),
+L13:Q('哪個是爬蟲類？',E('🐊','鱷魚'),E('🐸','青蛙'),'鱷魚是爬蟲類，青蛙是兩棲類，小時候住水裡。'),
+L14:Q('哪個算出來比較小？',N('200−135'),N('14×5'),'200−135=65，14×5=70，65 比較小。'),
+L15:Q('哪個算出來是奇數？',N('25×3'),N('25×4'),'25×3=75 是奇數，25×4=100 是偶數。'),
+L16:Q('哪個比較大？',E('🍰','三分之一個蛋糕'),E('🍰','四分之一個蛋糕'),'同一個蛋糕分的份數越少，每一份越大，所以三分之一比四分之一大。'),
+L17:Q('哪個比較長？',T('250 公分'),T('2 公尺'),'2 公尺＝200 公分，250 公分比較長。'),
+L18:Q('哪個時間比較短？',T('100 秒'),T('2 分鐘'),'2 分鐘＝120 秒，100 秒比較短。'),
+L19:Q('哪個是 7 的倍數？',N('63'),N('65'),'7×9=63，所以 63 是 7 的倍數。'),
+L21:Q('哪個算出來比較大？',N('99+99'),N('3×65'),'99+99=198，3×65=195，只差 3。'),
+L22:Q('哪個算出來是偶數？',N('13×14'),N('13×15'),'13×14=182 是偶數，13×15=195 是奇數。'),
+L23:Q('哪個錢比較多？',T('3 個 50 元'),T('7 個 20 元'),'3×50=150 元，7×20=140 元，150 元比較多。'),
+L24:Q('哪個算出來比較大？',N('9×11'),N('15×6'),'9×11=99，15×6=90，99 比較大。'),
+L25:Q('哪個是 9 的倍數？',N('108'),N('106'),'9×12=108。小技巧：1+0+8=9，各位數相加是 9 的倍數就對了。'),
+L26:Q('哪個算出來比較小？',N('500−268'),N('6×40'),'500−268=232，6×40=240，232 比較小。'),
+L27:Q('哪個時間比較晚？',T('下午 3:40'),T('15:15'),'15:15 就是下午 3:15，下午 3:40 比較晚。'),
+L28:Q('哪句話才對？',T('奇數＋奇數＝偶數'),T('奇數＋偶數＝偶數'),'3+5=8 是偶數；3+4=7 是奇數。'),
+L30:Q('打雷時，哪個先到你這裡？',E('⚡','閃電的光'),E('🔊','雷聲'),'光比聲音快很多，所以先看到閃電，再聽到雷聲。'),
+L31:Q('哪句話才對？',T('地球繞著太陽轉'),T('太陽繞著地球轉'),'地球繞太陽一圈是一年，看起來太陽在動只是因為地球在自轉。'),
+L32:Q('哪個離地球比較遠？',E('🔴','火星'),E('🌙','月亮'),'月亮離地球約 38 萬公里，火星最近時也要 5,500 萬公里。'),
+L33:Q('哪個「不是」哺乳動物？',E('🐧','企鵝'),E('🦇','蝙蝠'),'企鵝是不會飛的鳥，會下蛋；蝙蝠是會飛的哺乳動物。'),
+L34:Q('哪個比較大？',N('25×4'),N('99'),'25×4=100，比 99 多 1。'),
+L35:Q('哪個比較遠？',T('1.5 公里'),T('1,400 公尺'),'1.5 公里＝1,500 公尺，比 1,400 公尺遠。'),
+L36:Q('哪個算出來是偶數？',N('1,002×3'),N('1,001×3'),'1,002×3=3,006 是偶數，1,001×3=3,003 是奇數。'),
+L37:Q('哪個「不是」昆蟲？',E('🦂','蠍子'),E('🐞','瓢蟲'),'昆蟲有 6 隻腳；蠍子有 8 隻腳，跟蜘蛛是親戚。'),
+L38:Q('哪個比較冷？',T('零下 10 度'),T('零下 5 度'),'零下的數字越大越冷，零下 10 度比零下 5 度冷。'),
+L39:Q('哪個算出來比較大？',N('3×3×3×3'),N('9×8'),'3×3×3×3=81，9×8=72，81 比較大。'),
+L40:Q('哪個是 12 的倍數？',N('156'),N('158'),'12×13=156，所以 156 是 12 的倍數。'),
+L41:Q('哪個是除夕夜的習俗？',T('圍爐吃年夜飯'),T('賽龍舟'),'除夕全家團圓圍爐；賽龍舟是端午節的活動。'),
+L42:Q('哪個節日在農曆正月十五？',T('元宵節'),T('中秋節'),'元宵節是正月十五，中秋節是八月十五。'),
+L43:Q('哪一年是羊年？',N('2027'),N('2028'),'2026 是馬年，2027 是羊年，2028 是猴年。'),
+L44:Q('哪個算出來比較大？',N('13×13'),N('12×14'),'13×13=169，12×14=168，只差 1。'),
+L46:Q('長輩包紅包，哪個金額比較吉利？',N('600'),N('400'),'6 像「順」，4 的發音像「死」，所以紅包常包 6、8 結尾的數字。'),
+L47:Q('哪個算出來是奇數？',N('1+2+…+9'),N('1+2+…+7'),'1 加到 9 是 45（奇數），1 加到 7 是 28（偶數）。'),
+L48:Q('哪個比較長？',T('1 公里'),T('10,000 公分'),'10,000 公分只有 100 公尺，1 公里是 1,000 公尺。'),
+L49:Q('哪個算出來比較大？',N('6×9+12'),N('7×8+9'),'6×9+12=66，7×8+9=65，只差 1。'),
+B2:Q('哪個算出來比較大？',N('17×5'),N('14×6'),'17×5=85，14×6=84，只差 1。'),
+B3:Q('哪個是 3 的倍數？',N('123'),N('125'),'1+2+3=6，各位數相加是 3 的倍數，所以 123 是 3 的倍數。'),
+B4:Q('哪個時間比較長？',T('25 小時'),T('1 天'),'1 天只有 24 小時，25 小時比 1 天多 1 小時。'),
+B5:Q('哪個算出來是偶數？',N('7×8×9'),N('7×9×11'),'7×8×9=504 是偶數，7×9×11=693 是奇數。')
+};
+
+/* Four stations: practice (5 questions), then three relatives. Each relative is 15 questions played back to back: the first 5 are standard, the next 10 are challenge. No question is shared between stations. secs = [standard seconds, challenge seconds]. */
+var STAGES=[
+ {id:'p',badge:'練',name:'練習階段',giver:'',split:0,secs:[8,8],
+  keys:['B1','L6','L9','L3','L4']},
+ {id:'a',badge:'1',name:'阿姨媽媽＆姨丈',giver:'阿姨媽媽和姨丈',split:5,secs:[7,6],
+  keys:['L41','L2','L8','L7','L1',
+        'L38','L13','L30','L43','L27','L28','L24','L25','L21','L26']},
+ {id:'b',badge:'2',name:'爸爸＆媽媽',giver:'爸爸和媽媽',split:5,secs:[7,6],
+  keys:['L42','L5','L16','L12','L11',
+        'L31','L33','L46','L35','L23','L34','L22','L36','L39','L49']},
+ {id:'c',badge:'3',name:'阿公＆阿婆',giver:'阿公和阿婆',split:5,secs:[7,6],
+  keys:['L17','L18','L15','L19','L14',
+        'L32','L37','B4','L48','L44','B2','L47','B3','L40','B5']}
+];
+var WISHES=['恭喜發財','新年快樂','萬事如意','身體健康','年年有餘','心想事成','歲歲平安','大吉大利','笑口常開','學業進步','三陽開泰','吉祥如意','闔家平安','福氣滿滿'];
+var S={st:null,list:[],idx:0,hearts:5,practice:false,phase:'idle',remain:0,total:8,last:0,raf:0,paused:false,lock:false,correct:'L',fill:0,refills:0,shown:-1,prog:{}};
+
+/* ---------- mascot ---------- */
+function mascot(mood){
+  var ink='#3A0F1E';
+  var st='stroke="'+ink+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+  function eye(cx){return '<ellipse cx="'+cx+'" cy="92" rx="14" ry="16" fill="#fff" '+st+'/><circle cx="'+(cx+2)+'" cy="95" r="7.5" fill="'+ink+'"/><circle cx="'+(cx+5)+'" cy="91" r="2.6" fill="#fff"/>';}
+  var eyes=mood==='cheer'
+    ?'<path d="M52 94 Q66 76 80 94" fill="none" '+st+'/><path d="M100 94 Q114 76 128 94" fill="none" '+st+'/>'
+    :eye(66)+eye(114);
+  var brows=mood==='sad'?'<path d="M50 72 L80 80" fill="none" '+st+'/><path d="M130 72 L100 80" fill="none" '+st+'/>':'';
+  var mouths={
+    happy:'<path d="M72 114 Q90 130 108 114" fill="none" '+st+'/>',
+    cheer:'<path d="M68 110 Q90 146 112 110 Z" fill="#7A1230" '+st+'/><path d="M80 126 Q90 120 100 126 Q90 134 80 126Z" fill="#FF8FA3"/>',
+    sad:'<path d="M74 124 Q90 108 106 124" fill="none" '+st+'/><path d="M54 108 q-7 12 0 17 q7 -5 0 -17z" fill="#8ED8FF" stroke="'+ink+'" stroke-width="3"/>'
+  };
+  return '<svg viewBox="0 0 180 176" role="img" aria-label="小年獸">'
+   +'<path d="M44 54 L34 12 L74 40Z" fill="#FFC83D" '+st+'/><path d="M136 54 L146 12 L106 40Z" fill="#FFC83D" '+st+'/>'
+   +'<circle cx="30" cy="74" r="15" fill="#FF8A4C" '+st+'/><circle cx="150" cy="74" r="15" fill="#FF8A4C" '+st+'/>'
+   +'<ellipse cx="66" cy="164" rx="20" ry="9" fill="#FF8A4C" '+st+'/><ellipse cx="114" cy="164" rx="20" ry="9" fill="#FF8A4C" '+st+'/>'
+   +'<ellipse cx="90" cy="104" rx="68" ry="60" fill="#FF8A4C" '+st+'/>'
+   +'<ellipse cx="90" cy="147" rx="30" ry="17" fill="#FFE9B8" stroke="'+ink+'" stroke-width="4"/>'
+   +'<text x="90" y="156" text-anchor="middle" font-size="22" fill="#D93A3A" font-family="Huninn,\'Noto Sans TC\',sans-serif">福</text>'
+   +eyes+brows
+   +'<circle cx="44" cy="112" r="9" fill="#FF8FA3" opacity=".85"/><circle cx="136" cy="112" r="9" fill="#FF8FA3" opacity=".85"/>'
+   +(mouths[mood]||mouths.happy)
+   +'</svg>';
+}
+function envelope(){
+  var ink='#3A0F1E';
+  return '<svg viewBox="0 0 160 200" role="img" aria-label="紅包">'
+   +'<rect x="8" y="8" width="144" height="184" rx="16" fill="#E8302F" stroke="'+ink+'" stroke-width="6" stroke-linejoin="round"/>'
+   +'<path d="M8 28 Q80 116 152 28" fill="#F25A50" stroke="'+ink+'" stroke-width="6" stroke-linejoin="round"/>'
+   +'<circle cx="80" cy="96" r="26" fill="#FFC83D" stroke="'+ink+'" stroke-width="5"/>'
+   +'<text x="80" y="107" text-anchor="middle" font-size="32" fill="#D93A3A" font-family="Huninn,\'Noto Sans TC\',sans-serif">福</text>'
+   +'<circle cx="34" cy="168" r="6" fill="#FFC83D"/><circle cx="126" cy="168" r="6" fill="#FFC83D"/><circle cx="80" cy="170" r="6" fill="#FFC83D"/>'
+   +'</svg>';
+}
+function heart(full){return '<svg viewBox="0 0 24 24" class="h '+(full?'full':'empty')+'" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';}
+
+/* ---------- sound ---------- */
+var ctx=null,master=null,soundOn=true;
+function ac(){
+  if(!ctx){
+    try{
+      ctx=new (window.AudioContext||window.webkitAudioContext)();
+      master=ctx.createGain();master.gain.value=1;
+      var comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=8;comp.attack.value=0.003;comp.release.value=0.15;
+      master.connect(comp);comp.connect(ctx.destination);
+    }catch(e){ctx=null;master=null;}
+  }
+  if(ctx&&ctx.state==='suspended'){try{ctx.resume();}catch(e){}}
+  return ctx;
+}
+function tone(f,d,type,vol,at){
+  if(!soundOn)return;var c=ac();if(!c)return;
+  try{
+    var o=c.createOscillator(),g=c.createGain(),s=c.currentTime+(at||0);
+    o.type=type||'sine';o.frequency.value=f;
+    var peak=Math.min(0.95,(vol||0.16)*5);
+    g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(peak,s+0.015);g.gain.setValueAtTime(peak,s+d*0.6);g.gain.exponentialRampToValueAtTime(0.0001,s+d);
+    o.connect(g);g.connect(master||c.destination);o.start(s);o.stop(s+d+0.05);
+  }catch(e){}
+}
+var sfx={
+  tick:function(){tone(740,.07,'square',.05)},
+  go:function(){tone(523,.12,'triangle',.16);tone(784,.16,'triangle',.16,.12)},
+  up:function(){tone(392,.1,'triangle',.16);tone(494,.1,'triangle',.16,.1);tone(587,.1,'triangle',.16,.2);tone(784,.22,'triangle',.18,.3)},
+  buzz:function(){tone(180,.3,'sawtooth',.12);tone(150,.3,'sawtooth',.12,.25)},
+  show:function(){tone(660,.1,'triangle',.15);tone(880,.18,'triangle',.15,.1)},
+  good:function(){tone(659,.1,'triangle',.16);tone(880,.1,'triangle',.16,.1);tone(1047,.2,'triangle',.16,.2)},
+  bad:function(){tone(330,.16,'triangle',.16);tone(247,.28,'triangle',.16,.16)},
+  pop:function(n){tone(440+n*90,.18,'triangle',.18)},
+  win:function(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,.18,'triangle',.18,i*.14)})}
+};
+
+/* ---------- confetti ---------- */
+function confetti(n){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var box=$('confetti'),cols=['#FFC83D','#FF4D6D','#5ED7C4','#fff','#FF8A4C'];
+  for(var i=0;i<n;i++){
+    var p=document.createElement('i');
+    p.style.left=(Math.random()*100)+'%';
+    p.style.background=cols[i%cols.length];
+    p.style.animationDuration=(2.4+Math.random()*2)+'s';
+    p.style.animationDelay=(Math.random()*.8)+'s';
+    box.appendChild(p);
+  }
+  setTimeout(function(){box.innerHTML='';},5200);
+}
+
+/* ---------- progress memory (per browser only) ---------- */
+function loadProg(){try{var o=JSON.parse(localStorage.getItem('nianshou-v2')||'{}');return (o&&typeof o==='object')?o:{};}catch(e){return {};}}
+function saveProg(o){try{localStorage.setItem('nianshou-v2',JSON.stringify(o));}catch(e){}}
+
+/* ---------- screens ---------- */
+var NAMES=['start','play','refill','done'];
+function show(name){NAMES.forEach(function(n){$(n).hidden=(n!==name);});}
+function stopLoop(){if(S.raf){cancelAnimationFrame(S.raf);S.raf=0;}}
+function findStage(id){for(var i=0;i<STAGES.length;i++){if(STAGES[i].id===id)return STAGES[i];}return null;}
+
+function goHome(){
+  stopLoop();S.phase='idle';S.paused=false;$('pause').hidden=true;
+  S.prog=loadProg();
+  $('startMascot').innerHTML=mascot('happy');
+  $('btnReset').textContent='清除闖關紀錄';
+  renderHome();
+  show('start');
+}
+function renderHome(){
+  var html='';
+  STAGES.forEach(function(st){
+    var done=S.prog[st.id],isP=st.id==='p';
+    var title=isP?st.name:st.name+'的紅包';
+    var n=st.keys.length;
+    var sub=done
+      ?(isP?'已完成練習':'已拿到紅包')
+      :(isP?'先熟悉玩法，不扣愛心':'前 5 題標準，後 10 題挑戰');
+    var btns='<button type="button" class="btn sm '+(isP?'good':'')+'" data-s="'+st.id+'">'+(isP?'開始練習 ':'開始闖關 ')+n+' 題</button>';
+    html+='<div class="stage'+(done?' done':'')+'"><div class="badge" aria-hidden="true">'+(done?'✓':st.badge)+'</div>'
+      +'<div class="sname"><b>'+title+'</b><small>'+sub+'</small></div>'
+      +'<div class="sbtns">'+btns+'</div></div>';
+  });
+  $('stageList').innerHTML=html;
+}
+$('stageList').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-s]');if(!b)return;
+  startRun(b.dataset.s);
+});
+var resetArmed=0;
+$('btnReset').addEventListener('click',function(){
+  var btn=this;
+  if(!resetArmed){
+    resetArmed=1;btn.textContent='再按一次確認清除';
+    setTimeout(function(){resetArmed=0;btn.textContent='清除闖關紀錄';},3000);
+    return;
+  }
+  resetArmed=0;saveProg({});S.prog={};btn.textContent='已清除';renderHome();
+  setTimeout(function(){btn.textContent='清除闖關紀錄';},1500);
+});
+
+function startRun(sid){
+  var st=findStage(sid);if(!st)return;
+  ac();
+  S.st=st;
+  S.list=st.keys.map(function(k){return B[k];});
+  S.idx=0;S.hearts=5;S.refills=0;S.practice=(sid==='p');
+  show('play');
+  renderQuestion();
+}
+
+function curQ(){return S.list[S.idx];}
+function isChal(){return S.st.split>0&&S.idx>=S.st.split;}
+function qSecs(){return S.st.secs[isChal()?1:0];}
+function secsLeftText(){return Math.ceil(S.remain);}
+
+function renderHearts(){
+  $('hearts').innerHTML=Array.from({length:5},function(_,i){return heart(i<S.hearts);}).join('');
+  $('hearts').setAttribute('aria-label','愛心 '+S.hearts+' 顆');
+}
+function setCoach(mood,text){
+  $('coachMascot').innerHTML=mascot(mood);
+  $('coachText').textContent=text;
+}
+function setDock(btns){
+  var d=$('dock');d.innerHTML='';
+  btns.forEach(function(b){
+    var el=document.createElement('button');
+    el.type='button';el.className='btn '+(b.cls||'');el.textContent=b.t;
+    el.addEventListener('click',function(){if(!S.lock&&!S.paused)b.fn();});
+    d.appendChild(el);
+  });
+}
+function fillPanel(el,o,side){
+  var h='<span class="side">'+side+'</span>';
+  if(o.e){
+    h+='<div class="pe">'+o.e+'</div><div class="pt'+(o.t.length>5?' long':'')+'">'+o.t+'</div>';
+  }else{
+    var txt=o.n||o.t,len=Array.from(txt).length;
+    h+='<div class="pn '+(o.n?'num':'txt')+' '+(len>8?'s3':len>5?'s2':'s1')+'">'+txt+'</div>';
+  }
+  el.innerHTML=h;
+  el.classList.remove('win','lose','in');
+  void el.offsetWidth;
+  el.classList.add('in');
+}
+
+function renderQuestion(){
+  var q=curQ(),n=S.list.length,flip=Math.random()<.5;
+  var left=flip?q.w:q.c,right=flip?q.c:q.w;
+  S.correct=flip?'R':'L';
+  S.total=qSecs();S.remain=S.total;S.shown=-1;S.lock=false;S.phase='count';S.paused=false;
+  $('pause').hidden=true;
+  $('lvlText').textContent=S.practice?'練習':(S.st.name+'・'+(isChal()?'挑戰':'標準'));
+  $('progFill').style.width=(S.idx/n*100)+'%';
+  $('progNum').textContent='第 '+(S.idx+1)+' / '+n+' 題';
+  $('prog').setAttribute('aria-valuemax',String(n));
+  $('prog').setAttribute('aria-valuenow',String(S.idx+1));
+  $('hearts').hidden=S.practice;
+  $('prompt').textContent=q.q;
+  fillPanel($('pL'),left,'左邊');
+  fillPanel($('pR'),right,'右邊');
+  renderHearts();
+  var intro=S.practice&&S.idx===0?'練習不扣愛心。站到你覺得對的那一邊，時間到就要定住！'
+    :(S.st.split>0&&S.idx===S.st.split?'前 '+S.st.split+' 題通過了！接下來 '+(S.list.length-S.st.split)+' 題是挑戰題，題目更難，倒數也更短，加油！'
+    :'站到你覺得對的那一邊！時間到就要定住。');
+  setCoach(S.idx===S.st.split&&S.st.split>0?'cheer':'happy',intro);
+  if(S.idx===S.st.split&&S.st.split>0)sfx.up();
+  setDock([{t:'提早揭曉',cls:'ghost',fn:reveal}]);
+  sfx.go();
+  updateVS();
+  stopLoop();
+  S.last=performance.now();
+  S.raf=requestAnimationFrame(loop);
+}
+
+function updateVS(){
+  var n=secsLeftText(),vs=$('vs'),t=$('vsText');
+  vs.style.setProperty('--p',String(Math.max(0,S.remain/S.total*100)));
+  if(n!==S.shown){
+    S.shown=n;t.textContent=String(n);t.className='';
+    if(n<=3&&n>0)sfx.tick();
+  }
+  vs.classList.toggle('hot',S.remain<=3);
+}
+function loop(now){
+  if(S.phase!=='count'||S.paused)return;
+  var dt=Math.max(0,(now-S.last)/1000);S.last=now;S.remain-=dt;
+  if(S.remain<=0){S.remain=0;updateVS();timeUp();return;}
+  updateVS();
+  S.raf=requestAnimationFrame(loop);
+}
+function timeUp(){
+  S.phase='hold';S.raf=0;
+  var t=$('vsText');t.textContent='停！';t.className='sm';
+  $('vs').classList.remove('hot');
+  sfx.buzz();
+  setCoach('cheer','時間到！全部定住，不可以再換邊囉。');
+  setDock([{t:'揭曉答案',fn:reveal}]);
+}
+function mark(ok){
+  return ok
+   ?'<svg class="mark" viewBox="0 0 48 48" aria-label="正確"><circle cx="24" cy="24" r="21" fill="#8BE5AE" stroke="#3A0F1E" stroke-width="3"/><path d="M13 25 L21 33 L35 16" fill="none" stroke="#3A0F1E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+   :'<svg class="mark" viewBox="0 0 48 48" aria-label="錯誤"><circle cx="24" cy="24" r="21" fill="#FFA3B1" stroke="#3A0F1E" stroke-width="3"/><path d="M16 16 L32 32 M32 16 L16 32" fill="none" stroke="#3A0F1E" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+function reveal(){
+  if(S.phase!=='count'&&S.phase!=='hold')return;
+  stopLoop();S.phase='reveal';
+  var q=curQ(),L=$('pL'),R=$('pR'),win=S.correct==='L'?L:R,lose=S.correct==='L'?R:L;
+  win.classList.add('win');lose.classList.add('lose');
+  win.insertAdjacentHTML('beforeend',mark(true));
+  lose.insertAdjacentHTML('beforeend',mark(false));
+  var t=$('vsText');t.textContent='答案';t.className='sm';
+  $('vs').classList.remove('hot');
+  $('vs').style.setProperty('--p','100');
+  sfx.show();
+  setCoach('happy',(S.correct==='L'?'左邊':'右邊')+'才對！'+q.why);
+  setDock([
+    {t:'全部答對',cls:'good',fn:function(){result(true);}},
+    {t:'有人站錯了',cls:'bad',fn:function(){result(false);}}
+  ]);
+}
+function result(allRight){
+  if(S.phase!=='reveal')return;
+  S.lock=true;
+  if(allRight){
+    sfx.good();
+    setCoach('cheer','太棒了，全隊都答對！');
+    setTimeout(advance,650);
+  }else if(S.practice){
+    sfx.bad();
+    setCoach('happy','沒關係，這是練習，不扣愛心。下一題！');
+    setTimeout(advance,1000);
+  }else{
+    S.hearts=Math.max(0,S.hearts-1);
+    sfx.bad();
+    renderHearts();
+    var hs=$('hearts');hs.classList.remove('hit');void hs.offsetWidth;hs.classList.add('hit');
+    setCoach('sad','愛心 −1，剩下 '+S.hearts+' 顆。下一題一起加油！');
+    setTimeout(function(){if(S.hearts<=0)goRefill();else advance();},900);
+  }
+}
+function advance(){
+  S.idx++;
+  if(S.idx>=S.list.length){stageDone();return;}
+  renderQuestion();
+}
+
+/* ---------- refill hearts with blessings ---------- */
+function goRefill(){
+  S.refills++;S.fill=0;S.phase='refill';
+  $('refillMascot').innerHTML=mascot('sad');
+  $('refillTitle').textContent='愛心用完啦！';
+  $('refillLead').textContent='小朋友和大人，每人對'+S.st.giver+'說一句吉祥話，就能補一顆愛心。';
+  show('refill');
+  sfx.bad();
+  renderRefill();
+}
+function renderRefill(){
+  var labels=['小朋友 1','小朋友 2','小朋友 3','小朋友 4','大人'],html='';
+  for(var i=0;i<5;i++){html+='<div class="slot'+(i===S.fill-1?' on':'')+'">'+heart(i<S.fill)+'<span>'+labels[i]+'</span></div>';}
+  $('slots').innerHTML=html;
+  var btn=$('btnRefill');
+  if(S.fill<5){
+    $('turn').textContent='輪到：'+labels[S.fill]+'，說一句吉祥話';
+    $('wish').textContent='想不到？試試「'+WISHES[Math.floor(Math.random()*WISHES.length)]+'」';
+    $('wish').hidden=false;$('turn').hidden=false;
+    btn.textContent='說完了！補第 '+(S.fill+1)+' 顆愛心';
+  }else{
+    $('refillMascot').innerHTML=mascot('cheer');
+    $('refillTitle').textContent='愛心補滿啦！';
+    $('turn').hidden=true;$('wish').hidden=true;
+    btn.textContent='繼續闖關';
+  }
+}
+$('btnRefill').addEventListener('click',function(){
+  if(S.fill<5){S.fill++;sfx.pop(S.fill);renderRefill();if(S.fill===5){sfx.up();confetti(40);}}
+  else{S.hearts=5;show('play');advance();}
+});
+
+/* ---------- stage complete ---------- */
+function stageDone(){
+  S.phase='done';
+  var st=S.st,p=loadProg();
+  p[st.id]=1;
+  saveProg(p);S.prog=p;
+  if(st.id==='p'){
+    $('doneArt').className='midmascot bob';
+    $('doneArt').innerHTML=mascot('cheer');
+    $('doneTitle').textContent='練習完成！';
+    $('doneText').textContent='大家都熟悉玩法了，準備去拿紅包吧！';
+    $('doneTag').hidden=true;
+  }else{
+    $('doneArt').className='envelope bob';
+    $('doneArt').innerHTML=envelope();
+    $('doneTitle').textContent='拿到紅包啦！';
+    $('doneText').textContent='這是'+st.giver+'給大家的紅包。';
+    $('doneTag').hidden=false;
+    $('doneTag').textContent=S.list.length+' 題全部通關'+(S.refills?'・補了 '+S.refills+' 次愛心':'・一次也沒補愛心');
+  }
+  show('done');sfx.win();confetti(90);
+}
+$('btnBack').addEventListener('click',goHome);
+
+/* ---------- controls ---------- */
+$('btnSound').addEventListener('click',function(){
+  soundOn=!soundOn;this.textContent='音效：'+(soundOn?'開':'關');if(soundOn){ac();sfx.pop(1);}
+});
+$('btnPause').addEventListener('click',function(){S.paused=true;$('pause').hidden=false;});
+$('btnResume').addEventListener('click',function(){
+  S.paused=false;$('pause').hidden=true;
+  if(S.phase==='count'){S.last=performance.now();S.raf=requestAnimationFrame(loop);}
+});
+$('btnHome').addEventListener('click',goHome);
+document.addEventListener('keydown',function(e){
+  if(e.target&&e.target.tagName==='BUTTON')return;
+  if($('play').hidden||S.paused||S.lock)return;
+  var first=$('dock').querySelector('.btn');
+  if((e.key===' '||e.key==='Enter')&&first){e.preventDefault();first.click();}
+  else if((e.key==='x'||e.key==='X')&&S.phase==='reveal'){$('dock').querySelectorAll('.btn')[1].click();}
+});
+
+/* ---------- fullscreen (may be refused by the phone or the host page) ---------- */
+var fsBtn=$('btnFull'),fsRoot=document.documentElement;
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function fsLabel(){fsBtn.textContent=fsEl()?'退出全螢幕':'全螢幕';}
+function fsFail(){
+  fsBtn.textContent='這裡無法全螢幕';
+  setTimeout(fsLabel,2800);
+}
+fsBtn.addEventListener('click',function(){
+  try{
+    if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+    var rf=fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen;
+    if(!rf){fsFail();return;}
+    var p=rf.call(fsRoot);
+    if(p&&p.then){
+      p.then(function(){
+        try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}
+      }).catch(fsFail);
+    }
+  }catch(e){fsFail();}
+});
+['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,fsLabel);});
+
+goHome();
+})();
+</script>
